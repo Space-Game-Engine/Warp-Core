@@ -5,6 +5,7 @@ import {CoreConfigModule} from '@warp-core/core/config/core-config.module';
 import {RegisterMechanic} from '@warp-core/core/utils/mechanics';
 import {DatabaseModule} from '@warp-core/database/database.module';
 import {UnitQueryEmitter} from '@warp-core/global/unit';
+import {BuildingZoneEmitter} from '@warp-core/user/building-zone';
 import {
 	ValidateBuildingRequirementsService,
 	ValidateResearchNodeRequirementsService,
@@ -30,6 +31,7 @@ import {UnitInstanceQueryEmitter} from '@warp-core/user/unit-instance';
 	providers: [
 		UnitQueryEmitter,
 		UnitInstanceQueryEmitter,
+		BuildingZoneEmitter,
 		UnitQueueAddService,
 		UnitQueueDraftService,
 		UnitQueueHandlerService,

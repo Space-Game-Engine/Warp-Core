@@ -81,6 +81,7 @@ describe('Unit queue basic unit actions', () => {
 
 		config = app.get(RuntimeConfig);
 		config.habitat.unitQueue.maxElementsInQueue = 2;
+		config.habitat.onStart.resources.push({id: 'stone_granite', amount: 20});
 		config.habitat.onStart.buildings.push({
 			id: 'barracks',
 			localBuildingZoneId: 3,
@@ -198,5 +199,38 @@ describe('Unit queue basic unit actions', () => {
 		expect(gunTurretAfter.body.data.unitQueue_getDraft.costs).toEqual([
 			{cost: 15, resource: {id: 'stone_granite'}},
 		]);
+	});
+
+	it('should create unit that is built by already built unit when queue element is finished', async () => {
+		await addUnitToQueueRequest('engineer', 1).expect(HttpStatus.OK);
+		jest
+			.useFakeTimers()
+			.setSystemTime(DateTime.now().plus({minutes: 10}).toJSDate());
+
+		const gunTurretResponse = await addUnitToQueueRequest(
+			'gun_turret',
+			1,
+		).expect(HttpStatus.OK);
+		expect(gunTurretResponse.body.errors).toBeUndefined();
+		expect(gunTurretResponse.body.data.unitQueue_add.costs).toEqual([
+			{cost: 15, resource: {id: 'stone_granite'}},
+		]);
+
+		jest.setSystemTime(DateTime.now().plus({minutes: 10}).toJSDate());
+
+		const unitsResponse = await requestTest
+			.query({
+				root: 'unitInstance_getAll',
+				fields: {fields: ['id'], unit: {fields: ['id']}},
+			})
+			.send()
+			.expect(HttpStatus.OK);
+
+		expect(unitsResponse.body.errors).toBeUndefined();
+		expect(
+			unitsResponse.body.data.unitInstance_getAll.map(
+				(unit: {unit: {id: string}}) => unit.unit.id,
+			),
+		).toEqual(['engineer', 'gun_turret']);
 	});
 });
