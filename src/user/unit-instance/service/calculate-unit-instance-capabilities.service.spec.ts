@@ -5,13 +5,31 @@ import {SumCapabilitiesService} from '@warp-core/core/utils';
 import {CalculatedCapabilitiesModel} from '@warp-core/database/model/capability/calculated-capabilities.model';
 import {CapabilitiesModel} from '@warp-core/database/model/capability/capabilities.model';
 import {UnitInstanceModel} from '@warp-core/database/model/unit/unit-instance.model';
+import {UnitInstanceRepository} from '@warp-core/database/repository/unit-instance.repository';
 import {CalculateUnitInstanceCapabilitiesService} from '@warp-core/user/unit-instance/service/calculate-unit-instance-capabilities.service';
 
 jest.mock('@warp-core/core/utils/capabilities/sum-capabilities.service');
+jest.mock('@warp-core/database/repository/unit-instance.repository');
 
 describe('Calculate unit instance capabilities service', () => {
 	let calculateUnitInstanceCapabilitiesService: CalculateUnitInstanceCapabilitiesService;
 	let sumCapabilitiesService: jest.Mocked<SumCapabilitiesService>;
+	let unitInstanceRepository: jest.Mocked<UnitInstanceRepository>;
+
+	function unitInstance(
+		unitBlueprintPlayerId: number,
+		globalCapabilities: CapabilitiesModel,
+	): UnitInstanceModel {
+		return {
+			unitBlueprintPlayerId,
+			getPlayerBlueprint: async (): Promise<unknown> => ({
+				capabilities: null,
+				getGlobalBlueprint: async (): Promise<unknown> => ({
+					capabilities: globalCapabilities,
+				}),
+			}),
+		} as unknown as UnitInstanceModel;
+	}
 
 	beforeEach(async () => {
 		jest.clearAllMocks();
@@ -20,6 +38,7 @@ describe('Calculate unit instance capabilities service', () => {
 			providers: [
 				CalculateUnitInstanceCapabilitiesService,
 				SumCapabilitiesService,
+				UnitInstanceRepository,
 			],
 		}).compile();
 
@@ -27,6 +46,7 @@ describe('Calculate unit instance capabilities service', () => {
 			CalculateUnitInstanceCapabilitiesService,
 		);
 		sumCapabilitiesService = module.get(SumCapabilitiesService);
+		unitInstanceRepository = module.get(UnitInstanceRepository);
 	});
 
 	describe('forUnitInstance', () => {
@@ -52,6 +72,48 @@ describe('Calculate unit instance capabilities service', () => {
 					unitInstance,
 				),
 			).toBe(summed);
+		});
+	});
+
+	describe('forHabitat', () => {
+		it('should return empty array when habitat has no units', async () => {
+			when(unitInstanceRepository.getAllUnitInstancesForHabitat)
+				.expectCalledWith(5)
+				.mockResolvedValueOnce([]);
+
+			expect(
+				await calculateUnitInstanceCapabilitiesService.forHabitat(5),
+			).toEqual([]);
+			expect(sumCapabilitiesService.sum).not.toHaveBeenCalled();
+		});
+
+		it('should return capabilities of every unit and calculate them once per player blueprint', async () => {
+			const engineerCapabilities = {id: 1} as CapabilitiesModel;
+			const tankCapabilities = {id: 2} as CapabilitiesModel;
+			const engineerSummed = new CalculatedCapabilitiesModel();
+			const tankSummed = new CalculatedCapabilitiesModel();
+			const firstEngineer = unitInstance(10, engineerCapabilities);
+			const secondEngineer = unitInstance(10, engineerCapabilities);
+			const tank = unitInstance(20, tankCapabilities);
+
+			when(unitInstanceRepository.getAllUnitInstancesForHabitat)
+				.expectCalledWith(5)
+				.mockResolvedValueOnce([firstEngineer, secondEngineer, tank]);
+			when(sumCapabilitiesService.sum)
+				.calledWith([engineerCapabilities, null])
+				.mockResolvedValueOnce(engineerSummed);
+			when(sumCapabilitiesService.sum)
+				.calledWith([tankCapabilities, null])
+				.mockResolvedValueOnce(tankSummed);
+
+			expect(
+				await calculateUnitInstanceCapabilitiesService.forHabitat(5),
+			).toEqual([
+				{unitInstance: firstEngineer, capabilities: engineerSummed},
+				{unitInstance: secondEngineer, capabilities: engineerSummed},
+				{unitInstance: tank, capabilities: tankSummed},
+			]);
+			expect(sumCapabilitiesService.sum).toHaveBeenCalledTimes(2);
 		});
 	});
 });

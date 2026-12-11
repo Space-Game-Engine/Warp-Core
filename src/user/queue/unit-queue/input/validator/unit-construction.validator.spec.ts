@@ -2,56 +2,55 @@ import {Test, TestingModule} from '@nestjs/testing';
 import {when} from 'jest-when';
 
 import {AuthorizedHabitatModel} from '@warp-core/auth';
-import {BuildingZoneModel} from '@warp-core/database/model/building-zone.model';
-import {CapabilitiesModel} from '@warp-core/database/model/capability/capabilities.model';
+import {InternalEmitterError} from '@warp-core/core/utils/internal-exchange';
+import {CalculatedCapabilitiesModel} from '@warp-core/database/model/capability/calculated-capabilities.model';
 import {UnitBlueprintGlobalModel} from '@warp-core/database/model/unit/unit-blueprint-global.model';
-import {UnitInstanceModel} from '@warp-core/database/model/unit/unit-instance.model';
-import {BuildingZoneRepository} from '@warp-core/database/repository/building-zone.repository';
-import {UnitInstanceRepository} from '@warp-core/database/repository/unit-instance.repository';
+import {
+	BuildingZoneCapabilities,
+	BuildingZoneEmitter,
+} from '@warp-core/user/building-zone';
 import {QueueValidationError} from '@warp-core/user/queue/core';
 import {UnitQueueInputValidation} from '@warp-core/user/queue/unit-queue/input/validator/type';
 import {UnitConstructionValidator} from '@warp-core/user/queue/unit-queue/input/validator/unit-construction.validator';
+import {
+	UnitInstanceCapabilities,
+	UnitInstanceQueryEmitter,
+} from '@warp-core/user/unit-instance';
 
-jest.mock('@warp-core/database/repository/building-zone.repository');
-jest.mock('@warp-core/database/repository/unit-instance.repository');
+jest.mock('@warp-core/user/building-zone/exchange/query/building-zone.emitter');
+jest.mock(
+	'@warp-core/user/unit-instance/exchange/query/unit-instance-query.emitter',
+);
 jest.mock('@warp-core/auth/payload/model/habitat.model');
 
 describe('Unit construction validator', () => {
 	let unitConstructionValidator: UnitConstructionValidator;
-	let buildingZoneRepository: jest.Mocked<BuildingZoneRepository>;
-	let unitInstanceRepository: jest.Mocked<UnitInstanceRepository>;
+	let buildingZoneEmitter: jest.Mocked<BuildingZoneEmitter>;
+	let unitInstanceEmitter: jest.Mocked<UnitInstanceQueryEmitter>;
 	let habitatModel: AuthorizedHabitatModel;
 
-	function constructionCapabilities(...unitIds: string[]): CapabilitiesModel {
+	function capabilities(
+		...buildableUnitIds: string[]
+	): CalculatedCapabilitiesModel {
 		return {
-			construction: {
-				buildableUnits: unitIds.map(unitBlueprintId => ({unitBlueprintId})),
-			},
-		} as unknown as CapabilitiesModel;
+			construction: buildableUnitIds.length ? {buildableUnitIds} : null,
+		} as CalculatedCapabilitiesModel;
 	}
 
-	function buildingZone(
-		levelCapabilities?: CapabilitiesModel,
-		bonusCapabilities?: CapabilitiesModel,
-	): BuildingZoneModel {
-		return {
-			getBuildingLevelDetails: async () => ({capabilities: levelCapabilities}),
-			getPlayerBlueprint: async () => ({capabilities: bonusCapabilities}),
-		} as unknown as BuildingZoneModel;
+	function buildingsCapabilities(
+		...items: CalculatedCapabilitiesModel[]
+	): BuildingZoneCapabilities[] {
+		return items.map(item => ({
+			capabilities: item,
+		})) as unknown as BuildingZoneCapabilities[];
 	}
 
-	function unitInstance(
-		unitBlueprintPlayerId: number,
-		globalCapabilities?: CapabilitiesModel,
-		bonusCapabilities?: CapabilitiesModel,
-	): UnitInstanceModel {
-		return {
-			unitBlueprintPlayerId,
-			getPlayerBlueprint: async () => ({
-				capabilities: bonusCapabilities,
-				getGlobalBlueprint: async () => ({capabilities: globalCapabilities}),
-			}),
-		} as unknown as UnitInstanceModel;
+	function unitsCapabilities(
+		...items: CalculatedCapabilitiesModel[]
+	): UnitInstanceCapabilities[] {
+		return items.map(item => ({
+			capabilities: item,
+		})) as unknown as UnitInstanceCapabilities[];
 	}
 
 	function validationInput(unitId: string): UnitQueueInputValidation {
@@ -67,22 +66,24 @@ describe('Unit construction validator', () => {
 		const module: TestingModule = await Test.createTestingModule({
 			providers: [
 				UnitConstructionValidator,
-				BuildingZoneRepository,
-				UnitInstanceRepository,
+				BuildingZoneEmitter,
+				UnitInstanceQueryEmitter,
 				AuthorizedHabitatModel,
 			],
 		}).compile();
 
 		unitConstructionValidator = module.get(UnitConstructionValidator);
-		buildingZoneRepository = module.get(BuildingZoneRepository);
-		unitInstanceRepository = module.get(UnitInstanceRepository);
+		buildingZoneEmitter = module.get(BuildingZoneEmitter);
+		unitInstanceEmitter = module.get(UnitInstanceQueryEmitter);
 		habitatModel = module.get(AuthorizedHabitatModel);
 
 		habitatModel.id = 5;
-		buildingZoneRepository.getBuiltBuildingZonesForHabitat.mockResolvedValue(
-			[],
-		);
-		unitInstanceRepository.getAllUnitInstancesForHabitat.mockResolvedValue([]);
+		when(buildingZoneEmitter.getCalculatedCapabilitiesForHabitat)
+			.calledWith({habitatId: 5})
+			.mockResolvedValue({data: [], error: undefined});
+		when(unitInstanceEmitter.getCalculatedCapabilitiesForHabitat)
+			.calledWith({habitatId: 5})
+			.mockResolvedValue({data: [], error: undefined});
 	});
 
 	describe('validate', () => {
@@ -98,23 +99,27 @@ describe('Unit construction validator', () => {
 			});
 		});
 
-		it('should pass validation when building at current level is able to build the unit', async () => {
+		it('should add error when buildings and units have no construction capability', async () => {
 			const input = validationInput('engineer');
-			when(buildingZoneRepository.getBuiltBuildingZonesForHabitat)
-				.expectCalledWith(5)
-				.mockResolvedValueOnce([
-					buildingZone(constructionCapabilities('engineer')),
-				]);
+			buildingZoneEmitter.getCalculatedCapabilitiesForHabitat.mockResolvedValueOnce(
+				{data: buildingsCapabilities(capabilities()), error: undefined},
+			);
+			unitInstanceEmitter.getCalculatedCapabilitiesForHabitat.mockResolvedValueOnce(
+				{data: unitsCapabilities(capabilities()), error: undefined},
+			);
 
 			await unitConstructionValidator.validate(input);
 
-			expect(input.validationError.hasErrors()).toBe(false);
+			expect(input.validationError.hasErrors()).toBe(true);
 		});
 
-		it('should pass validation when building bonus capabilities are able to build the unit', async () => {
+		it('should pass validation when building is able to build the unit', async () => {
 			const input = validationInput('engineer');
-			buildingZoneRepository.getBuiltBuildingZonesForHabitat.mockResolvedValueOnce(
-				[buildingZone(undefined, constructionCapabilities('engineer'))],
+			buildingZoneEmitter.getCalculatedCapabilitiesForHabitat.mockResolvedValueOnce(
+				{
+					data: buildingsCapabilities(capabilities('engineer')),
+					error: undefined,
+				},
 			);
 
 			await unitConstructionValidator.validate(input);
@@ -124,8 +129,11 @@ describe('Unit construction validator', () => {
 
 		it('should add error when building is able to build only other units', async () => {
 			const input = validationInput('gun_turret');
-			buildingZoneRepository.getBuiltBuildingZonesForHabitat.mockResolvedValueOnce(
-				[buildingZone(constructionCapabilities('engineer'))],
+			buildingZoneEmitter.getCalculatedCapabilitiesForHabitat.mockResolvedValueOnce(
+				{
+					data: buildingsCapabilities(capabilities('engineer')),
+					error: undefined,
+				},
 			);
 
 			await unitConstructionValidator.validate(input);
@@ -135,21 +143,11 @@ describe('Unit construction validator', () => {
 
 		it('should pass validation when unit of the habitat is able to build the unit', async () => {
 			const input = validationInput('gun_turret');
-			when(unitInstanceRepository.getAllUnitInstancesForHabitat)
-				.expectCalledWith(5)
-				.mockResolvedValueOnce([
-					unitInstance(1, constructionCapabilities('gun_turret')),
-				]);
-
-			await unitConstructionValidator.validate(input);
-
-			expect(input.validationError.hasErrors()).toBe(false);
-		});
-
-		it('should pass validation when unit bonus capabilities are able to build the unit', async () => {
-			const input = validationInput('gun_turret');
-			unitInstanceRepository.getAllUnitInstancesForHabitat.mockResolvedValueOnce(
-				[unitInstance(1, undefined, constructionCapabilities('gun_turret'))],
+			unitInstanceEmitter.getCalculatedCapabilitiesForHabitat.mockResolvedValueOnce(
+				{
+					data: unitsCapabilities(capabilities(), capabilities('gun_turret')),
+					error: undefined,
+				},
 			);
 
 			await unitConstructionValidator.validate(input);
@@ -157,20 +155,24 @@ describe('Unit construction validator', () => {
 			expect(input.validationError.hasErrors()).toBe(false);
 		});
 
-		it('should check player blueprint only once when many units share it', async () => {
-			const input = validationInput('gun_turret');
-			const sharedBlueprintUnit = unitInstance(1);
-			const getPlayerBlueprint = jest.spyOn(
-				sharedBlueprintUnit,
-				'getPlayerBlueprint',
-			);
-			unitInstanceRepository.getAllUnitInstancesForHabitat.mockResolvedValueOnce(
-				[sharedBlueprintUnit, sharedBlueprintUnit, sharedBlueprintUnit],
+		it('should throw error when building capabilities cannot be fetched', async () => {
+			buildingZoneEmitter.getCalculatedCapabilitiesForHabitat.mockResolvedValueOnce(
+				{data: undefined, error: {message: 'boom', trace: undefined}},
 			);
 
-			await unitConstructionValidator.validate(input);
+			await expect(
+				unitConstructionValidator.validate(validationInput('engineer')),
+			).rejects.toThrow(InternalEmitterError);
+		});
 
-			expect(getPlayerBlueprint).toHaveBeenCalledTimes(1);
+		it('should throw error when unit capabilities cannot be fetched', async () => {
+			unitInstanceEmitter.getCalculatedCapabilitiesForHabitat.mockResolvedValueOnce(
+				{data: undefined, error: {message: 'boom', trace: undefined}},
+			);
+
+			await expect(
+				unitConstructionValidator.validate(validationInput('engineer')),
+			).rejects.toThrow(InternalEmitterError);
 		});
 	});
 });

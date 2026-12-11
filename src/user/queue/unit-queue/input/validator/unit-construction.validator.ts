@@ -1,21 +1,23 @@
 import {Injectable} from '@nestjs/common';
 
 import {AuthorizedHabitatModel} from '@warp-core/auth';
-import {CapabilitiesModel} from '@warp-core/database/model/capability/capabilities.model';
-import {BuildingZoneRepository} from '@warp-core/database/repository/building-zone.repository';
-import {UnitInstanceRepository} from '@warp-core/database/repository/unit-instance.repository';
+import {InternalEmitterError} from '@warp-core/core/utils/internal-exchange';
+import {CalculatedCapabilitiesModel} from '@warp-core/database/model/capability/calculated-capabilities.model';
+import {BuildingZoneEmitter} from '@warp-core/user/building-zone';
 import {QueueItemValidatorInterface} from '@warp-core/user/queue/core';
 import {UnitQueueInputValidation} from '@warp-core/user/queue/unit-queue/input/validator/type';
+import {UnitInstanceQueryEmitter} from '@warp-core/user/unit-instance';
 
 /**
  * Units are built thanks to the construction capability.
  * It can be provided by a building placed in the habitat or by a unit that belongs to the habitat.
+ * Effective capabilities of both are calculated by the modules that own them.
  */
 @Injectable()
 export class UnitConstructionValidator implements QueueItemValidatorInterface<UnitQueueInputValidation> {
 	constructor(
-		private readonly buildingZoneRepository: BuildingZoneRepository,
-		private readonly unitInstanceRepository: UnitInstanceRepository,
+		private readonly buildingZoneEmitter: BuildingZoneEmitter,
+		private readonly unitInstanceEmitter: UnitInstanceQueryEmitter,
 		private readonly habitatModel: AuthorizedHabitatModel,
 	) {}
 
@@ -23,12 +25,17 @@ export class UnitConstructionValidator implements QueueItemValidatorInterface<Un
 		unit,
 		validationError,
 	}: UnitQueueInputValidation): Promise<void> {
-		const buildableUnitIds = new Set<string>([
-			...(await this.getUnitIdsBuildableByBuildings()),
-			...(await this.getUnitIdsBuildableByUnits()),
+		const [buildingsCapabilities, unitsCapabilities] = await Promise.all([
+			this.getBuildingsCapabilities(),
+			this.getUnitsCapabilities(),
 		]);
 
-		if (!buildableUnitIds.has(unit.id)) {
+		const canBeBuilt = [...buildingsCapabilities, ...unitsCapabilities].some(
+			capabilities =>
+				capabilities.construction?.buildableUnitIds.includes(unit.id),
+		);
+
+		if (!canBeBuilt) {
 			validationError.addError(
 				'unitId',
 				`Unit ${unit.id} cannot be built by any building or unit in that habitat.`,
@@ -36,58 +43,31 @@ export class UnitConstructionValidator implements QueueItemValidatorInterface<Un
 		}
 	}
 
-	private async getUnitIdsBuildableByBuildings(): Promise<string[]> {
-		const buildingZones =
-			await this.buildingZoneRepository.getBuiltBuildingZonesForHabitat(
-				this.habitatModel.id,
-			);
-		const unitIds: string[] = [];
+	private async getBuildingsCapabilities(): Promise<
+		CalculatedCapabilitiesModel[]
+	> {
+		const {data, error} =
+			await this.buildingZoneEmitter.getCalculatedCapabilitiesForHabitat({
+				habitatId: this.habitatModel.id,
+			});
 
-		for (const buildingZone of buildingZones) {
-			const levelDetails = await buildingZone.getBuildingLevelDetails();
-			const playerBlueprint = await buildingZone.getPlayerBlueprint();
-
-			unitIds.push(
-				...(await this.getBuildableUnitIds(levelDetails?.capabilities)),
-				...(await this.getBuildableUnitIds(playerBlueprint?.capabilities)),
-			);
+		if (error) {
+			throw new InternalEmitterError(error.message);
 		}
 
-		return unitIds;
+		return (data ?? []).map(({capabilities}) => capabilities);
 	}
 
-	private async getUnitIdsBuildableByUnits(): Promise<string[]> {
-		const unitInstances =
-			await this.unitInstanceRepository.getAllUnitInstancesForHabitat(
-				this.habitatModel.id,
-			);
-		const checkedPlayerBlueprints = new Set<number>();
-		const unitIds: string[] = [];
+	private async getUnitsCapabilities(): Promise<CalculatedCapabilitiesModel[]> {
+		const {data, error} =
+			await this.unitInstanceEmitter.getCalculatedCapabilitiesForHabitat({
+				habitatId: this.habitatModel.id,
+			});
 
-		for (const unitInstance of unitInstances) {
-			if (checkedPlayerBlueprints.has(unitInstance.unitBlueprintPlayerId)) {
-				continue;
-			}
-			checkedPlayerBlueprints.add(unitInstance.unitBlueprintPlayerId);
-
-			const playerBlueprint = (await unitInstance.getPlayerBlueprint())!;
-			const globalBlueprint = await playerBlueprint.getGlobalBlueprint();
-
-			unitIds.push(
-				...(await this.getBuildableUnitIds(globalBlueprint.capabilities)),
-				...(await this.getBuildableUnitIds(playerBlueprint.capabilities)),
-			);
+		if (error) {
+			throw new InternalEmitterError(error.message);
 		}
 
-		return unitIds;
-	}
-
-	private async getBuildableUnitIds(
-		capabilities?: CapabilitiesModel | null,
-	): Promise<string[]> {
-		const construction = await capabilities?.construction;
-		const buildableUnits = (await construction?.buildableUnits) ?? [];
-
-		return buildableUnits.map(buildable => buildable.unitBlueprintId);
+		return (data ?? []).map(({capabilities}) => capabilities);
 	}
 }

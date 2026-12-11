@@ -5,6 +5,7 @@ import {
 	QueryExchangeResponse,
 } from '@warp-core/core/utils/internal-exchange';
 import {UnitInstanceModel} from '@warp-core/database/model/unit/unit-instance.model';
+import {UnitInstanceCapabilities} from '@warp-core/user/unit-instance/exchange/query/types';
 import {UnitInstanceQueryNames} from '@warp-core/user/unit-instance/exchange/query/unit-instance-query.names';
 
 @Injectable()
@@ -25,6 +26,19 @@ export class UnitInstanceQueryEmitter {
 	}): Promise<QueryExchangeResponse<UnitInstanceModel[]>> {
 		return this.emitter.query<UnitInstanceModel[]>({
 			eventName: UnitInstanceQueryNames.CreateUnitInstances,
+			requestData: input,
+		});
+	}
+
+	/**
+	 * Effective capabilities of every unit instance in a habitat:
+	 * global blueprint capabilities plus player blueprint bonuses.
+	 */
+	public getCalculatedCapabilitiesForHabitat(input: {
+		habitatId: number;
+	}): Promise<QueryExchangeResponse<UnitInstanceCapabilities[]>> {
+		return this.emitter.query<UnitInstanceCapabilities[]>({
+			eventName: UnitInstanceQueryNames.GetCalculatedCapabilitiesForHabitat,
 			requestData: input,
 		});
 	}
