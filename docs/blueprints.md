@@ -44,8 +44,9 @@ global capabilities of the zone's level + player blueprint bonus capabilities
 * Attack (`damage`, `cooldown`) and healing (`amount`, `interval`) are aggregated per target (`targetType` + `targetValue`) in the same way. A healer of turrets with `amount: 10, interval: 15` and a bonus of `amount: 5, interval: 2` for the same target gives `amount: 15, interval: 17`. A target that exists only in the player capabilities (for example tanks, when the global attack hits only planes) is added as a new entry.
 * Movement speed is summed per layer. Base `maxHP`, defense `armor`, detection `sightRange` and stealth `level` are summed; stealth detection is enabled when any source enables it. Buildable units are merged without duplicates.
 * Storage entries with the same storage type, resource type and resource id are summed. Entries with different rules stay separate; all entries that accept a resource count towards its storage limit.
+* The habitat has one global warehouse. Storage of every building zone and every unit instance (mobile and stationary) counts towards it.
 
-Every resource calculation (production rate shown on resources, storage limits, recalculation when a queue element finishes) uses these effective values. They are exposed on `buildingZone_get` / `buildingZone_getAll` as the `capabilities` field.
+Every resource calculation (production rate shown on resources, storage limits, recalculation when a queue element finishes) uses these effective values. They are exposed on `buildingZone_get` / `buildingZone_getAll` as the `capabilities` field. Storage limits also include the effective storage of units; production of units is not counted yet.
 
 ## Units
 
