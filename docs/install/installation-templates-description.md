@@ -199,7 +199,7 @@ units:
 * `timeToBuildInSeconds` _[number]_ the time in seconds required to build a **single** unit. Units are not upgraded, so there are no levels.
 * `requirements` _[array] (optional)_ what is needed to build a single unit, with the same rules as for buildings.
 * `capabilities` what the unit does. Global capabilities are the default for the world; player blueprints will extend them later.
-  * `production` and `storage` work like in buildings. `storage.carriesUnits` (default `0`) is how many units fit in that storage.
+  * `production` and `storage` work like in buildings. Every built unit adds its `storage` to the habitat's warehouse. `storage.carriesUnits` (default `0`) is how many units fit in that storage.
   * `movement` one entry per movement `layer` (`land`, `water`, `air`, `space`...) with its `speed`.
   * `attack` and `healing` have one entry per target. The target is described by `targetType` and `targetValue`: `unit` (id of a unit), `tag` (a unit tag) or `movement_layer` (id of a movement layer). To use the same values for many targets, repeat the entry.
   * `baseCapability`, `defense`, `construction`, `detection` and `stealth` are single objects as shown above.

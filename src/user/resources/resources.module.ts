@@ -24,10 +24,12 @@ import {QueueResourceExtractorService} from '@warp-core/user/resources/service/q
 import {RecalculateResourcesOnQueueUpdate} from '@warp-core/user/resources/service/recalculate-resources-on-queue-update.service';
 import {ResourcesService} from '@warp-core/user/resources/service/resources.service';
 import {ValidateQueueResourcesService} from '@warp-core/user/resources/service/validate-queue-resources.service';
+import {UnitInstanceQueryEmitter} from '@warp-core/user/unit-instance';
 
 @Module({
 	providers: [
 		BuildingZoneEmitter,
+		UnitInstanceQueryEmitter,
 		CreateResourcesPerHabitatService,
 		HabitatResourceRecalculateSubscriber,
 		ResourcesService,

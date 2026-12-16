@@ -18,7 +18,7 @@ Group of mechanics that decides how to process with warehouse storage. Possible 
 
 #### `'base-resource-summary'`
 
-Gets all build warehouses and calculates possible storage per provided resource.
+Sums `storage` capabilities of all built buildings and all units of the habitat and calculates possible storage per provided resource.
 
 #### `'disabled'`
 
