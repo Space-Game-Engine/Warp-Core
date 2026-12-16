@@ -165,7 +165,10 @@ describe('Unit queue basic unit actions', () => {
 				fields: {
 					fields: ['id'],
 					unit: {fields: ['id']},
-					capabilities: {production: {fields: ['resourceId']}},
+					capabilities: {
+						baseCapability: {fields: ['maxHP']},
+						production: {fields: ['resourceId']},
+					},
 				},
 			})
 			.send()
@@ -175,6 +178,7 @@ describe('Unit queue basic unit actions', () => {
 		expect(unitsResponse.body.data.unitInstance_getAll).toHaveLength(2);
 		for (const unit of unitsResponse.body.data.unitInstance_getAll) {
 			expect(unit.unit.id).toEqual('engineer');
+			expect(unit.capabilities.baseCapability).toEqual({maxHP: 40});
 			expect(unit.capabilities.production).toEqual([]);
 		}
 	});

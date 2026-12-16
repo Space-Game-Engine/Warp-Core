@@ -1,6 +1,7 @@
 import {Module} from '@nestjs/common';
 
 import {AttackCapabilityAggregator} from '@warp-core/core/utils/capabilities/aggregator/attack-capability.aggregator';
+import {BaseCapabilityAggregator} from '@warp-core/core/utils/capabilities/aggregator/base-capability.aggregator';
 import {ConstructionCapabilityAggregator} from '@warp-core/core/utils/capabilities/aggregator/construction-capability.aggregator';
 import {DefenseCapabilityAggregator} from '@warp-core/core/utils/capabilities/aggregator/defense-capability.aggregator';
 import {DetectionCapabilityAggregator} from '@warp-core/core/utils/capabilities/aggregator/detection-capability.aggregator';
@@ -18,6 +19,7 @@ import {SumCapabilitiesService} from '@warp-core/core/utils/capabilities/sum-cap
  */
 @Module({
 	providers: [
+		BaseCapabilityAggregator,
 		ProductionCapabilityAggregator,
 		StorageCapabilityAggregator,
 		MovementCapabilityAggregator,
@@ -31,6 +33,7 @@ import {SumCapabilitiesService} from '@warp-core/core/utils/capabilities/sum-cap
 			provide: CAPABILITY_AGGREGATORS,
 			useFactory: (...aggregators: unknown[]): unknown[] => aggregators,
 			inject: [
+				BaseCapabilityAggregator,
 				ProductionCapabilityAggregator,
 				StorageCapabilityAggregator,
 				MovementCapabilityAggregator,

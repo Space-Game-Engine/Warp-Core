@@ -1,6 +1,7 @@
 import {Field, ObjectType, PickType} from '@nestjs/graphql';
 
 import {AttackCapabilityModel} from '@warp-core/database/model/capability/attack-capability.model';
+import {BaseCapabilityModel} from '@warp-core/database/model/capability/base-capability.model';
 import {DefenseCapabilityModel} from '@warp-core/database/model/capability/defense-capability.model';
 import {DetectionCapabilityModel} from '@warp-core/database/model/capability/detection-capability.model';
 import {HealingCapabilityModel} from '@warp-core/database/model/capability/healing-capability.model';
@@ -8,6 +9,15 @@ import {MovementCapabilityModel} from '@warp-core/database/model/capability/move
 import {ProductionCapabilityModel} from '@warp-core/database/model/capability/production-capability.model';
 import {StealthCapabilityModel} from '@warp-core/database/model/capability/stealth-capability.model';
 import {StorageCapabilityModel} from '@warp-core/database/model/capability/storage-capability.model';
+
+@ObjectType({
+	description: 'Effective basic information, summed from all sources',
+})
+export class CalculatedBaseCapabilityModel extends PickType(
+	BaseCapabilityModel,
+	['maxHP'] as const,
+	ObjectType,
+) {}
 
 @ObjectType({
 	description:
@@ -89,6 +99,12 @@ export class CalculatedStealthCapabilityModel extends PickType(
 		'Effective capabilities calculated from global blueprint at certain level and player blueprint bonuses',
 })
 export class CalculatedCapabilitiesModel {
+	@Field(() => CalculatedBaseCapabilityModel, {
+		description: 'Effective basic information',
+		nullable: true,
+	})
+	public baseCapability: CalculatedBaseCapabilityModel | null = null;
+
 	@Field(() => [CalculatedProductionCapabilityModel], {
 		description: 'Effective production, one entry per resource',
 	})

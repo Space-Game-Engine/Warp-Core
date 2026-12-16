@@ -4,6 +4,7 @@ import {when} from 'jest-when';
 import {SumCapabilitiesService} from '@warp-core/core/utils';
 import {CalculatedCapabilitiesModel} from '@warp-core/database/model/capability/calculated-capabilities.model';
 import {CapabilitiesModel} from '@warp-core/database/model/capability/capabilities.model';
+import {UnitBlueprintPlayerModel} from '@warp-core/database/model/unit/unit-blueprint-player.model';
 import {UnitInstanceModel} from '@warp-core/database/model/unit/unit-instance.model';
 import {UnitInstanceRepository} from '@warp-core/database/repository/unit-instance.repository';
 import {CalculateUnitInstanceCapabilitiesService} from '@warp-core/user/unit-instance/service/calculate-unit-instance-capabilities.service';
@@ -70,6 +71,30 @@ describe('Calculate unit instance capabilities service', () => {
 			expect(
 				await calculateUnitInstanceCapabilitiesService.forUnitInstance(
 					unitInstance,
+				),
+			).toBe(summed);
+		});
+	});
+
+	describe('forPlayerBlueprint', () => {
+		it('should sum global blueprint capabilities with player blueprint bonuses', async () => {
+			const globalCapabilities = {id: 1} as CapabilitiesModel;
+			const bonusCapabilities = {id: 2} as CapabilitiesModel;
+			const summed = new CalculatedCapabilitiesModel();
+			const playerBlueprint = {
+				capabilities: bonusCapabilities,
+				getGlobalBlueprint: async (): Promise<unknown> => ({
+					capabilities: globalCapabilities,
+				}),
+			} as unknown as UnitBlueprintPlayerModel;
+
+			when(sumCapabilitiesService.sum)
+				.expectCalledWith([globalCapabilities, bonusCapabilities])
+				.mockResolvedValueOnce(summed);
+
+			expect(
+				await calculateUnitInstanceCapabilitiesService.forPlayerBlueprint(
+					playerBlueprint,
 				),
 			).toBe(summed);
 		});

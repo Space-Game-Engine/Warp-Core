@@ -12,6 +12,7 @@ import {
 } from 'typeorm';
 
 import {AttackCapabilityModel} from '@warp-core/database/model/capability/attack-capability.model';
+import {BaseCapabilityModel} from '@warp-core/database/model/capability/base-capability.model';
 import {ConstructionCapabilityModel} from '@warp-core/database/model/capability/construction-capability.model';
 import {DefenseCapabilityModel} from '@warp-core/database/model/capability/defense-capability.model';
 import {DetectionCapabilityModel} from '@warp-core/database/model/capability/detection-capability.model';
@@ -30,6 +31,25 @@ export class CapabilitiesModel {
 	@Field(() => ID, {description: 'Id of capabilities set'})
 	@PrimaryGeneratedColumn()
 	public id: number;
+
+	@Field(() => BaseCapabilityModel, {
+		description: 'Set of definitions for a single entity',
+		nullable: true,
+	})
+	@ValidateNested()
+	@ValidatePromise()
+	@IsOptional()
+	@OneToOne(() => BaseCapabilityModel, {
+		lazy: true,
+		cascade: true,
+		nullable: true,
+	})
+	@JoinColumn({name: 'baseCapabilityId'})
+	@Type(() => BaseCapabilityModel)
+	public baseCapability?:
+		| BaseCapabilityModel
+		| Promise<BaseCapabilityModel | null>
+		| null;
 
 	@Field(() => [ProductionCapabilityModel], {
 		description:

@@ -1,4 +1,5 @@
 import {AttackCapabilityAggregator} from '@warp-core/core/utils/capabilities/aggregator/attack-capability.aggregator';
+import {BaseCapabilityAggregator} from '@warp-core/core/utils/capabilities/aggregator/base-capability.aggregator';
 import {ConstructionCapabilityAggregator} from '@warp-core/core/utils/capabilities/aggregator/construction-capability.aggregator';
 import {DefenseCapabilityAggregator} from '@warp-core/core/utils/capabilities/aggregator/defense-capability.aggregator';
 import {DetectionCapabilityAggregator} from '@warp-core/core/utils/capabilities/aggregator/detection-capability.aggregator';
@@ -16,6 +17,7 @@ function sources(...input: object[]): CapabilitiesModel[] {
 
 describe('Unit capability aggregators', () => {
 	const service = new SumCapabilitiesService([
+		new BaseCapabilityAggregator(),
 		new MovementCapabilityAggregator(),
 		new AttackCapabilityAggregator(),
 		new DefenseCapabilityAggregator(),
@@ -28,6 +30,7 @@ describe('Unit capability aggregators', () => {
 	it('should leave single capabilities empty when no source provides them', async () => {
 		const result = await service.sum(sources({}));
 
+		expect(result.baseCapability).toBeNull();
 		expect(result.movement).toEqual([]);
 		expect(result.attack).toEqual([]);
 		expect(result.defense).toBeNull();
@@ -35,6 +38,18 @@ describe('Unit capability aggregators', () => {
 		expect(result.healing).toEqual([]);
 		expect(result.detection).toBeNull();
 		expect(result.stealth).toBeNull();
+	});
+
+	it('should sum max HP when base capability comes from many sources', async () => {
+		const result = await service.sum(
+			sources(
+				{baseCapability: {maxHP: 100}},
+				{baseCapability: Promise.resolve({maxHP: 25})},
+				{baseCapability: {maxHP: null}},
+			),
+		);
+
+		expect(result.baseCapability).toEqual({maxHP: 125});
 	});
 
 	it('should sum speed per movement layer', async () => {

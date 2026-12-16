@@ -1,5 +1,5 @@
-import {Field, ID, ObjectType} from '@nestjs/graphql';
-import {IsNumber} from 'class-validator';
+import {Field, ID, Int, ObjectType} from '@nestjs/graphql';
+import {IsNumber, IsOptional, IsString} from 'class-validator';
 import {
 	Column,
 	Entity,
@@ -57,6 +57,21 @@ export class UnitInstanceModel implements InstanceModelInterface<UnitBlueprintPl
 			'Effective capabilities of that unit: global blueprint capabilities plus player blueprint bonuses',
 	})
 	public capabilities?: CalculatedCapabilitiesModel;
+
+	@IsOptional()
+	@IsNumber()
+	@Column({name: 'currentHP', type: 'int', nullable: true})
+	@Field(() => Int, {description: 'Current HP of the unit', nullable: true})
+	public currentHP?: number | null;
+
+	@IsOptional()
+	@IsString()
+	@Column({name: 'customName', nullable: true, type: 'varchar'})
+	@Field(() => String, {
+		description: 'Custom name of the unit',
+		nullable: true,
+	})
+	public customName?: string | null;
 
 	public async getUnit(): Promise<UnitBlueprintGlobalModel> {
 		return (await this.getPlayerBlueprint())!.getGlobalBlueprint();
