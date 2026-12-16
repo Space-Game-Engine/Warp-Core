@@ -8,6 +8,7 @@ import {BuildingDetailsAtCertainLevelModel} from '@warp-core/database/model/buil
 import {BuildingQueueElementModel} from '@warp-core/database/model/building-queue-element.model';
 import {BuildingZoneModel} from '@warp-core/database/model/building-zone.model';
 import {AttackCapabilityModel} from '@warp-core/database/model/capability/attack-capability.model';
+import {BaseCapabilityModel} from '@warp-core/database/model/capability/base-capability.model';
 import {CapabilitiesModel} from '@warp-core/database/model/capability/capabilities.model';
 import {ConstructionBuildableUnitModel} from '@warp-core/database/model/capability/construction-buildable-unit.model';
 import {ConstructionCapabilityModel} from '@warp-core/database/model/capability/construction-capability.model';
@@ -98,6 +99,7 @@ export class DatabaseModule {
 			BuildingBlueprintPlayerModel,
 			BuildingDetailsAtCertainLevelModel,
 			CapabilitiesModel,
+			BaseCapabilityModel,
 			ProductionCapabilityModel,
 			StorageCapabilityModel,
 			MovementCapabilityModel,

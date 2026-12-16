@@ -2,6 +2,7 @@ import {Injectable} from '@nestjs/common';
 
 import {SumCapabilitiesService} from '@warp-core/core/utils';
 import {CalculatedCapabilitiesModel} from '@warp-core/database/model/capability/calculated-capabilities.model';
+import {UnitBlueprintPlayerModel} from '@warp-core/database/model/unit/unit-blueprint-player.model';
 import {UnitInstanceModel} from '@warp-core/database/model/unit/unit-instance.model';
 import {UnitInstanceRepository} from '@warp-core/database/repository/unit-instance.repository';
 import {UnitInstanceCapabilities} from '@warp-core/user/unit-instance/exchange/query/types';
@@ -20,7 +21,12 @@ export class CalculateUnitInstanceCapabilitiesService {
 	public async forUnitInstance(
 		unitInstance: UnitInstanceModel,
 	): Promise<CalculatedCapabilitiesModel> {
-		const playerBlueprint = (await unitInstance.getPlayerBlueprint())!;
+		return this.forPlayerBlueprint((await unitInstance.getPlayerBlueprint())!);
+	}
+
+	public async forPlayerBlueprint(
+		playerBlueprint: UnitBlueprintPlayerModel,
+	): Promise<CalculatedCapabilitiesModel> {
 		const globalBlueprint = await playerBlueprint.getGlobalBlueprint();
 
 		return this.sumCapabilitiesService.sum([

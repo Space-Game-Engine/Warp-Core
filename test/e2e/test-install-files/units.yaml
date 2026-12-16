@@ -12,6 +12,8 @@ units:
       - buildingId: train_factory
         buildingLevel: 1
     capabilities:
+      baseCapability:
+        maxHP: 100
       movement:
         - layer: land
           speed: 5
@@ -40,6 +42,8 @@ units:
       - resourceId: wood
         cost: 10
     capabilities:
+      baseCapability:
+        maxHP: 40
       movement:
         - layer: land
           speed: 2

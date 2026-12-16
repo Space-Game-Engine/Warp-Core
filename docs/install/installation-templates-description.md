@@ -164,6 +164,8 @@ units:
     capabilities: #[optional]
       production: #[optional array, same as in buildings]
       storage: #[optional array, same as in buildings, with extra carriesUnits]
+      baseCapability: #[optional]
+        maxHP: number #[optional]
       movement: #[optional array]
         - layer: string
           speed: number
@@ -200,7 +202,7 @@ units:
   * `production` and `storage` work like in buildings. `storage.carriesUnits` (default `0`) is how many units fit in that storage.
   * `movement` one entry per movement `layer` (`land`, `water`, `air`, `space`...) with its `speed`.
   * `attack` and `healing` have one entry per target. The target is described by `targetType` and `targetValue`: `unit` (id of a unit), `tag` (a unit tag) or `movement_layer` (id of a movement layer). To use the same values for many targets, repeat the entry.
-  * `defense`, `construction`, `detection` and `stealth` are single objects as shown above.
+  * `baseCapability`, `defense`, `construction`, `detection` and `stealth` are single objects as shown above.
   * `construction.buildableUnits` lists the ids of units that can be built; it cannot be empty.
 
 ## Research nodes

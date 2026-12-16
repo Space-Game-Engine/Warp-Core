@@ -1,4 +1,5 @@
 export * from '@warp-core/core/utils/capabilities/aggregator/attack-capability.aggregator';
+export * from '@warp-core/core/utils/capabilities/aggregator/base-capability.aggregator';
 export * from '@warp-core/core/utils/capabilities/aggregator/construction-capability.aggregator';
 export * from '@warp-core/core/utils/capabilities/aggregator/defense-capability.aggregator';
 export * from '@warp-core/core/utils/capabilities/aggregator/detection-capability.aggregator';

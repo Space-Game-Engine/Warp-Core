@@ -49,6 +49,7 @@ describe('Unit definitions', () => {
 						tags: {fields: ['tag']},
 						requirements: {fields: ['resourceId', 'cost', 'buildingId']},
 						capabilities: {
+							baseCapability: {fields: ['maxHP']},
 							movement: {fields: ['layer', 'speed']},
 							storage: {fields: ['amount', 'carriesUnits']},
 							attack: {
@@ -69,6 +70,7 @@ describe('Unit definitions', () => {
 			expect(unit.tags).toEqual([{tag: 'tank'}, {tag: 'ground'}]);
 			expect(unit.timeToBuildInSeconds).toBe(60);
 			expect(unit.requirements).toHaveLength(2);
+			expect(unit.capabilities.baseCapability).toEqual({maxHP: 100});
 			expect(unit.capabilities.movement).toEqual([{layer: 'land', speed: 5}]);
 			expect(unit.capabilities.storage).toEqual([
 				{amount: 10, carriesUnits: 1},

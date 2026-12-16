@@ -18,4 +18,13 @@ export class UnitInstanceRepository extends AbstractRepository<UnitInstanceModel
 			order: {id: 'ASC'},
 		});
 	}
+
+	public getSingleUnitInstanceForHabitat(
+		unitInstanceId: number,
+		habitatId: number,
+	): Promise<UnitInstanceModel | null> {
+		return this.findOne({
+			where: {id: unitInstanceId, habitatId: habitatId},
+		});
+	}
 }

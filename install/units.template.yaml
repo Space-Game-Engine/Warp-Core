@@ -12,6 +12,8 @@ units:
       - buildingId: train_factory
         buildingLevel: 1
     capabilities:
+      baseCapability:
+        maxHP: 100
       movement:
         - layer: land
           speed: 5
