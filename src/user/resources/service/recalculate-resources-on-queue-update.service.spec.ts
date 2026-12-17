@@ -91,8 +91,8 @@ describe('Add last calculation date for new resource producers', () => {
 			const queueElement = prepareQueueElement();
 
 			const resources = [
-				{resourceId: 'wood', lastCalculationTime: new Date()},
-				{resourceId: 'coal', lastCalculationTime: new Date()},
+				{resourceId: 'wood', lastCalculationTime: new Date(0)},
+				{resourceId: 'coal', lastCalculationTime: new Date(0)},
 			] as HabitatResourceModel[];
 
 			when(buildingZoneEmitter.getCalculatedCapabilities)
@@ -166,7 +166,9 @@ describe('Add last calculation date for new resource producers', () => {
 
 		it('should set calculation time to the end of queue element when unit produces resources', async () => {
 			const queueElement = prepareUnitQueueElement();
-			const resources = [{resourceId: 'coal'}] as HabitatResourceModel[];
+			const resources = [
+				{resourceId: 'coal', lastCalculationTime: new Date(0)},
+			] as HabitatResourceModel[];
 
 			when(unitInstanceEmitter.getCalculatedCapabilitiesForUnit)
 				.expectCalledWith({habitatId, unitId: 'drill'})
@@ -189,6 +191,44 @@ describe('Add last calculation date for new resource producers', () => {
 			).toHaveBeenCalledWith(resources[0], queueElement.endTime);
 			expect(resources[0].lastCalculationTime).toBe(queueElement.endTime);
 			expect(habitatResourceRepository.save).toHaveBeenCalledWith(resources);
+		});
+
+		it('should not move calculation time back when resource was calculated after the queue element ended', async () => {
+			const queueElement = prepareUnitQueueElement();
+			const alreadyCalculated = {
+				resourceId: 'coal',
+				lastCalculationTime: new Date(queueElement.endTime.getTime() + 1000),
+			} as HabitatResourceModel;
+			const lastCalculationTime = alreadyCalculated.lastCalculationTime;
+			const outdated = {
+				resourceId: 'wood',
+				lastCalculationTime: new Date(0),
+			} as HabitatResourceModel;
+
+			when(unitInstanceEmitter.getCalculatedCapabilitiesForUnit)
+				.expectCalledWith({habitatId, unitId: 'drill'})
+				.mockResolvedValue({
+					data: {
+						production: [{resourceId: 'coal'}, {resourceId: 'wood'}],
+					} as unknown as CalculatedCapabilitiesModel,
+					error: undefined,
+				});
+			when(habitatResourceRepository.getHabitatResourcesByIds)
+				.expectCalledWith(['coal', 'wood'], habitatId)
+				.mockResolvedValue([alreadyCalculated, outdated]);
+
+			await recalculateResources.updateLastCalculationDateOnUnitProduction({
+				queueElement,
+			});
+
+			expect(alreadyCalculated.lastCalculationTime).toBe(lastCalculationTime);
+			expect(
+				resourceCalculatorService.calculateSingleResource,
+			).toHaveBeenCalledTimes(1);
+			expect(
+				resourceCalculatorService.calculateSingleResource,
+			).toHaveBeenCalledWith(outdated, queueElement.endTime);
+			expect(habitatResourceRepository.save).toHaveBeenCalledWith([outdated]);
 		});
 
 		it('should throw internal emitter error when capabilities cannot be fetched', async () => {

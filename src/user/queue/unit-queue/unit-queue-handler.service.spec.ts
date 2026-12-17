@@ -61,6 +61,46 @@ describe('Unit queue handler service', () => {
 		});
 	});
 
+	describe('getUnresolvedQueueItems', () => {
+		it('should return finished and not consumed queue elements of logged in habitat', async () => {
+			const queueElements = [{id: 10}] as UnitQueueElementModel[];
+
+			when(unitQueueRepository.getUnresolvedQueueForHabitat)
+				.expectCalledWith(1)
+				.mockResolvedValueOnce(queueElements);
+
+			expect(await unitQueueHandlerService.getUnresolvedQueueItems()).toBe(
+				queueElements,
+			);
+		});
+	});
+
+	describe('processQueueElement', () => {
+		it('should consume provided queue element and create its units', async () => {
+			const queueElement = {
+				id: 11,
+				habitatId: 1,
+				unitId: 'engineer',
+				amount: 2,
+				isConsumed: false,
+			} as UnitQueueElementModel;
+
+			when(unitInstanceQueryEmitter.createUnitInstances)
+				.expectCalledWith({habitatId: 1, unitId: 'engineer', amount: 2})
+				.mockResolvedValueOnce({data: [], error: undefined});
+
+			await unitQueueHandlerService.processQueueElement(queueElement);
+
+			expect(eventEmitter.beforeProcessing).toHaveBeenCalledWith({
+				queueElement,
+			});
+			expect(unitQueueRepository.markElementAsConsumed).toHaveBeenCalledWith(
+				queueElement,
+			);
+			expect(eventEmitter.afterProcessing).toHaveBeenCalledWith({queueElement});
+		});
+	});
+
 	describe('resolveQueue', () => {
 		it('should not create units when there are no unresolved queue elements', async () => {
 			when(unitQueueRepository.getUnresolvedQueueForHabitat)

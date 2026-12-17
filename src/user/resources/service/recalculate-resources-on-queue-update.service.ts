@@ -83,7 +83,18 @@ export class RecalculateResourcesOnQueueUpdate {
 				habitatId,
 			);
 
-		for (const resource of resources) {
+		// never move calculation time back, it would count the same period twice
+		const resourcesToUpdate = resources.filter(
+			resource => resource.lastCalculationTime <= calculationTime,
+		);
+
+		if (resourcesToUpdate.length !== resources.length) {
+			this.logger.warn(
+				`Some resources are already calculated after ${calculationTime.toISOString()}`,
+			);
+		}
+
+		for (const resource of resourcesToUpdate) {
 			await this.resourceCalculatorService.calculateSingleResource(
 				resource,
 				calculationTime,
@@ -91,7 +102,7 @@ export class RecalculateResourcesOnQueueUpdate {
 			resource.lastCalculationTime = calculationTime;
 		}
 
-		await this.habitatResourceRepository.save(resources);
+		await this.habitatResourceRepository.save(resourcesToUpdate);
 
 		this.logger.debug('Last calculation time from habitat resources updated');
 	}
