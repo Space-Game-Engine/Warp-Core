@@ -62,6 +62,15 @@ export class QueueProcessingSubscriber {
 		return this.queueExtractor.useResourcesOnQueueUpdate(input);
 	}
 
+	@InternalExchangeEmitListener(UnitQueueNames.BeforeProcessingElement)
+	public setLastCalculationTimeAfterUnitQueueProcessing(
+		input: UnitQueueProcessing,
+	): Promise<void> {
+		return this.habitatHasNewResourceProducerService.updateLastCalculationDateOnUnitProduction(
+			input,
+		);
+	}
+
 	@InternalExchangeEmitListener(UnitQueueNames.BeforeAddingElement)
 	public async validateResourcesToBeConsumedByUnitQueue(
 		input: UnitQueueProcessing,

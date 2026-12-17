@@ -20,12 +20,19 @@ export abstract class AbstractQueueHandlerService<
 		return this.queueRepository.getCurrentQueueForHabitat(this.habitatModel.id);
 	}
 
+	/**
+	 * Returns queue elements of the habitat that are not consumed
+	 * and already finished, so they are ready to be processed.
+	 */
+	public getUnresolvedQueueItems(): Promise<TQueueElement[]> {
+		return this.queueRepository.getUnresolvedQueueForHabitat(
+			this.habitatModel.id,
+		);
+	}
+
 	public async resolveQueue(): Promise<void> {
 		this.logger.debug(`Resolving queue for habitat ${this.habitatModel.id}`);
-		const notResolvedQueueItems =
-			await this.queueRepository.getUnresolvedQueueForHabitat(
-				this.habitatModel.id,
-			);
+		const notResolvedQueueItems = await this.getUnresolvedQueueItems();
 
 		this.logger.debug(
 			`${notResolvedQueueItems.length} queue elements to process`,
@@ -36,9 +43,10 @@ export abstract class AbstractQueueHandlerService<
 		}
 	}
 
-	protected async processQueueElement(
-		queueElement: TQueueElement,
-	): Promise<void> {
+	/**
+	 * Consumes a single queue element and applies it to the subject of the queue.
+	 */
+	public async processQueueElement(queueElement: TQueueElement): Promise<void> {
 		queueElement.isConsumed = true;
 
 		await this.queueProcessingEmitter.beforeProcessing({queueElement});

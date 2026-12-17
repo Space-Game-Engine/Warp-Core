@@ -29,4 +29,22 @@ export class HabitatResourceRepository extends AbstractRepository<HabitatResourc
 			habitatId: habitatId,
 		});
 	}
+
+	/**
+	 * Returns resources exactly as they are stored: entity listeners are
+	 * disabled, so amounts are not advanced to the current time on load.
+	 * Use it when the caller calculates resources up to its own point in time.
+	 */
+	public getStoredHabitatResourcesByIds(
+		resourcesIds: string[],
+		habitatId: number,
+	): Promise<HabitatResourceModel[]> {
+		return this.createQueryBuilder('habitatResource')
+			.where('habitatResource.resourceId IN (:...resourcesIds)', {
+				resourcesIds,
+			})
+			.andWhere('habitatResource.habitatId = :habitatId', {habitatId})
+			.callListeners(false)
+			.getMany();
+	}
 }

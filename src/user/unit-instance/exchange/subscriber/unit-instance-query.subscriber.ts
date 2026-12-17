@@ -1,6 +1,7 @@
 import {Injectable} from '@nestjs/common';
 
 import {InternalExchangeQuery} from '@warp-core/core/utils/internal-exchange';
+import {CalculatedCapabilitiesModel} from '@warp-core/database/model/capability/calculated-capabilities.model';
 import {UnitInstanceModel} from '@warp-core/database/model/unit/unit-instance.model';
 import {UnitInstanceCapabilities} from '@warp-core/user/unit-instance/exchange/query/types';
 import {UnitInstanceQueryNames} from '@warp-core/user/unit-instance/exchange/query/unit-instance-query.names';
@@ -29,6 +30,19 @@ export class UnitInstanceQuerySubscriber {
 			unitId,
 			amount,
 		);
+	}
+
+	@InternalExchangeQuery(
+		UnitInstanceQueryNames.GetCalculatedCapabilitiesForUnit,
+	)
+	public getCalculatedCapabilitiesForUnit({
+		habitatId,
+		unitId,
+	}: {
+		habitatId: number;
+		unitId: string;
+	}): Promise<CalculatedCapabilitiesModel> {
+		return this.calculateCapabilitiesService.forUnit(habitatId, unitId);
 	}
 
 	@InternalExchangeQuery(

@@ -46,7 +46,7 @@ global capabilities of the zone's level + player blueprint bonus capabilities
 * Storage entries with the same storage type, resource type and resource id are summed. Entries with different rules stay separate; all entries that accept a resource count towards its storage limit.
 * The habitat has one global warehouse. Storage of every building zone and every unit instance (mobile and stationary) counts towards it.
 
-Every resource calculation (production rate shown on resources, storage limits, recalculation when a queue element finishes) uses these effective values. They are exposed on `buildingZone_get` / `buildingZone_getAll` as the `capabilities` field. Storage limits also include the effective storage of units; production of units is not counted yet.
+Every resource calculation (production rate shown on resources, storage limits, recalculation when a queue element finishes) uses these effective values. They are exposed on `buildingZone_get` / `buildingZone_getAll` as the `capabilities` field. Production and storage of units count the same way: every unit instance adds its effective flows to the production rate of the habitat. Units start to produce at the end of the queue element which creates them.
 
 ## Units
 
