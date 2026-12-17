@@ -4,6 +4,7 @@ import {
 	InternalExchangeEmitter,
 	QueryExchangeResponse,
 } from '@warp-core/core/utils/internal-exchange';
+import {CalculatedCapabilitiesModel} from '@warp-core/database/model/capability/calculated-capabilities.model';
 import {UnitInstanceModel} from '@warp-core/database/model/unit/unit-instance.model';
 import {UnitInstanceCapabilities} from '@warp-core/user/unit-instance/exchange/query/types';
 import {UnitInstanceQueryNames} from '@warp-core/user/unit-instance/exchange/query/unit-instance-query.names';
@@ -26,6 +27,20 @@ export class UnitInstanceQueryEmitter {
 	}): Promise<QueryExchangeResponse<UnitInstanceModel[]>> {
 		return this.emitter.query<UnitInstanceModel[]>({
 			eventName: UnitInstanceQueryNames.CreateUnitInstances,
+			requestData: input,
+		});
+	}
+
+	/**
+	 * Effective capabilities which a unit of provided kind has in a habitat,
+	 * also when the habitat does not have any instance of it yet.
+	 */
+	public getCalculatedCapabilitiesForUnit(input: {
+		habitatId: number;
+		unitId: string;
+	}): Promise<QueryExchangeResponse<CalculatedCapabilitiesModel>> {
+		return this.emitter.query<CalculatedCapabilitiesModel>({
+			eventName: UnitInstanceQueryNames.GetCalculatedCapabilitiesForUnit,
 			requestData: input,
 		});
 	}

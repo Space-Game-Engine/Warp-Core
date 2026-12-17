@@ -5,7 +5,9 @@ import {BuildingQueueElementModel} from '@warp-core/database/model/building-queu
 import {HabitatResourceRepository} from '@warp-core/database/repository/habitat-resource.repository';
 import {BuildingZoneEmitter} from '@warp-core/user/building-zone';
 import {BuildingQueueProcessing} from '@warp-core/user/queue/building-queue';
+import {UnitQueueProcessing} from '@warp-core/user/queue/unit-queue';
 import {ResourceCalculatorService} from '@warp-core/user/resources/service/calculate/resource-calculator.service';
+import {UnitInstanceQueryEmitter} from '@warp-core/user/unit-instance';
 
 @Injectable()
 export class RecalculateResourcesOnQueueUpdate {
@@ -13,15 +15,14 @@ export class RecalculateResourcesOnQueueUpdate {
 
 	constructor(
 		private readonly buildingZoneEmitter: BuildingZoneEmitter,
+		private readonly unitInstanceEmitter: UnitInstanceQueryEmitter,
 		private readonly habitatResourceRepository: HabitatResourceRepository,
 		private readonly resourceCalculatorService: ResourceCalculatorService,
 	) {}
 
-	public async updateLastCalculationDateOnHabitatResource(
-		queueProcessingEvent: BuildingQueueProcessing,
-	): Promise<void> {
-		const queueElement = queueProcessingEvent.queueElement;
-
+	public async updateLastCalculationDateOnHabitatResource({
+		queueElement,
+	}: BuildingQueueProcessing): Promise<void> {
 		this.logger.debug('Checking building production resources');
 
 		const habitatId = await queueElement.getHabitatId();
@@ -30,8 +31,47 @@ export class RecalculateResourcesOnQueueUpdate {
 			habitatId,
 		);
 
+		await this.recalculateResources(
+			producedResourcesIds,
+			habitatId,
+			queueElement.endTime,
+		);
+	}
+
+	/**
+	 * Has to be called before units from the queue element are created,
+	 * so their production counts only from the end of the queue element.
+	 */
+	public async updateLastCalculationDateOnUnitProduction({
+		queueElement,
+	}: UnitQueueProcessing): Promise<void> {
+		this.logger.debug('Checking unit production resources');
+
+		const habitatId = await queueElement.getHabitatId();
+		const {data: capabilities, error} =
+			await this.unitInstanceEmitter.getCalculatedCapabilitiesForUnit({
+				habitatId: habitatId,
+				unitId: queueElement.unitId,
+			});
+
+		if (error) {
+			throw new InternalEmitterError(error.message);
+		}
+
+		await this.recalculateResources(
+			(capabilities?.production ?? []).map(production => production.resourceId),
+			habitatId,
+			queueElement.endTime,
+		);
+	}
+
+	private async recalculateResources(
+		producedResourcesIds: string[],
+		habitatId: number,
+		calculationTime: Date,
+	): Promise<void> {
 		if (producedResourcesIds.length === 0) {
-			this.logger.debug('Queued building does not produce anything');
+			this.logger.debug('Queued element does not produce anything');
 			return;
 		}
 
@@ -46,9 +86,9 @@ export class RecalculateResourcesOnQueueUpdate {
 		for (const resource of resources) {
 			await this.resourceCalculatorService.calculateSingleResource(
 				resource,
-				queueElement.endTime,
+				calculationTime,
 			);
-			resource.lastCalculationTime = queueElement.endTime;
+			resource.lastCalculationTime = calculationTime;
 		}
 
 		await this.habitatResourceRepository.save(resources);

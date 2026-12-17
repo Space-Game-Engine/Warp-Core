@@ -7,8 +7,15 @@ import {
 	BuildingZoneEmitter,
 } from '@warp-core/user/building-zone';
 import {NoDistanceSimpleMultiplyResourceCalculationMechanicService} from '@warp-core/user/resources/service/calculate/resource-calculation/no-distance-simple-multiply-resource-calculation-mechanic.service';
+import {
+	UnitInstanceCapabilities,
+	UnitInstanceQueryEmitter,
+} from '@warp-core/user/unit-instance';
 
 jest.mock('@warp-core/user/building-zone/exchange/query/building-zone.emitter');
+jest.mock(
+	'@warp-core/user/unit-instance/exchange/query/unit-instance-query.emitter',
+);
 
 const testCases: {
 	name: string;
@@ -63,12 +70,15 @@ describe('No distance simple multiply resource calculation mechanic service', ()
 	let resourcesCalculator: NoDistanceSimpleMultiplyResourceCalculationMechanicService;
 	let buildingZoneEmitter: jest.Mocked<BuildingZoneEmitter>;
 
+	let unitInstanceEmitter: jest.Mocked<UnitInstanceQueryEmitter>;
+
 	beforeEach(async () => {
 		jest.clearAllMocks();
 		const module: TestingModule = await Test.createTestingModule({
 			providers: [
 				NoDistanceSimpleMultiplyResourceCalculationMechanicService,
 				BuildingZoneEmitter,
+				UnitInstanceQueryEmitter,
 			],
 		}).compile();
 
@@ -76,6 +86,11 @@ describe('No distance simple multiply resource calculation mechanic service', ()
 			NoDistanceSimpleMultiplyResourceCalculationMechanicService,
 		);
 		buildingZoneEmitter = module.get(BuildingZoneEmitter);
+		unitInstanceEmitter = module.get(UnitInstanceQueryEmitter);
+		unitInstanceEmitter.getCalculatedCapabilitiesForHabitat.mockResolvedValue({
+			data: [],
+			error: undefined,
+		});
 	});
 
 	describe.each(testCases)('with calculated capabilities', singleTestCase => {
@@ -120,6 +135,56 @@ describe('No distance simple multiply resource calculation mechanic service', ()
 	});
 
 	describe('getProductionRate', () => {
+		it('should add production of every unit to the production of buildings', async () => {
+			const habitatResource = {
+				resourceId: 'wood',
+				habitatId: 3,
+			} as HabitatResourceModel;
+			const owner = {
+				capabilities: {
+					production: [{resourceId: 'wood', amount: 1, interval: 2}],
+				},
+			};
+
+			when(buildingZoneEmitter.getCalculatedCapabilitiesForHabitat)
+				.expectCalledWith({habitatId: 3})
+				.mockResolvedValue({
+					data: [owner] as unknown as BuildingZoneCapabilities[],
+					error: undefined,
+				});
+			when(unitInstanceEmitter.getCalculatedCapabilitiesForHabitat)
+				.expectCalledWith({habitatId: 3})
+				.mockResolvedValue({
+					data: [owner, owner] as unknown as UnitInstanceCapabilities[],
+					error: undefined,
+				});
+
+			expect(
+				await resourcesCalculator.getProductionRate(habitatResource),
+			).toEqual(1.5);
+		});
+
+		it('should throw internal emitter error when unit capabilities cannot be fetched', async () => {
+			const habitatResource = {
+				resourceId: 'wood',
+				habitatId: 3,
+			} as HabitatResourceModel;
+
+			when(buildingZoneEmitter.getCalculatedCapabilitiesForHabitat)
+				.expectCalledWith({habitatId: 3})
+				.mockResolvedValue({data: [], error: undefined});
+			when(unitInstanceEmitter.getCalculatedCapabilitiesForHabitat)
+				.expectCalledWith({habitatId: 3})
+				.mockResolvedValue({
+					data: undefined,
+					error: {message: 'unit boom', trace: undefined},
+				});
+
+			await expect(
+				resourcesCalculator.getProductionRate(habitatResource),
+			).rejects.toThrow('unit boom');
+		});
+
 		it('should throw internal emitter error when capabilities cannot be fetched', async () => {
 			const habitatResource = {
 				resourceId: 'wood',
