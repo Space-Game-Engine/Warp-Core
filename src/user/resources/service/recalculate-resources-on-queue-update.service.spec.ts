@@ -105,7 +105,7 @@ describe('Add last calculation date for new resource producers', () => {
 					error: undefined,
 				});
 
-			when(habitatResourceRepository.getHabitatResourcesByIds)
+			when(habitatResourceRepository.getStoredHabitatResourcesByIds)
 				.expectCalledWith(['wood', 'coal'], habitatId)
 				.mockResolvedValue(resources);
 
@@ -178,7 +178,7 @@ describe('Add last calculation date for new resource producers', () => {
 					} as unknown as CalculatedCapabilitiesModel,
 					error: undefined,
 				});
-			when(habitatResourceRepository.getHabitatResourcesByIds)
+			when(habitatResourceRepository.getStoredHabitatResourcesByIds)
 				.expectCalledWith(['coal'], habitatId)
 				.mockResolvedValue(resources);
 
@@ -213,7 +213,7 @@ describe('Add last calculation date for new resource producers', () => {
 					} as unknown as CalculatedCapabilitiesModel,
 					error: undefined,
 				});
-			when(habitatResourceRepository.getHabitatResourcesByIds)
+			when(habitatResourceRepository.getStoredHabitatResourcesByIds)
 				.expectCalledWith(['coal', 'wood'], habitatId)
 				.mockResolvedValue([alreadyCalculated, outdated]);
 

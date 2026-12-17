@@ -77,8 +77,9 @@ export class RecalculateResourcesOnQueueUpdate {
 
 		this.logger.debug('Updating last calculation date if needed');
 
+		// stored values, because calculation below starts from lastCalculationTime
 		const resources =
-			await this.habitatResourceRepository.getHabitatResourcesByIds(
+			await this.habitatResourceRepository.getStoredHabitatResourcesByIds(
 				producedResourcesIds,
 				habitatId,
 			);

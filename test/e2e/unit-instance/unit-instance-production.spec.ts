@@ -119,4 +119,23 @@ describe('Units produce resources', () => {
 			value: 100,
 		});
 	});
+
+	it('should not count production twice when more units are built in a habitat that already produces', async () => {
+		const firstEndTime = await buildTurrets(1);
+		setTime(firstEndTime, 100);
+		const secondEndTime = await buildTurrets(1);
+		setTime(secondEndTime, 100);
+
+		// 0.1 per second for 145 seconds (100 + 45 of the second build),
+		// then 0.2 per second for 100 seconds: 34.5, rounded to 35
+		expect(await getResources()).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					id: 'coal',
+					currentAmount: 35,
+					productionRate: expect.closeTo(0.2),
+				}),
+			]),
+		);
+	}, 30000);
 });
