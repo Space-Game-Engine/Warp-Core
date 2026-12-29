@@ -26,8 +26,9 @@ When the cloning process is complete, go to the `Warp Core` folder and install t
 npm install
 ```
 
-Wait until the installation process is complete. Then, you have to install the database driver (if you want to stick with the default SQLite, you can skip this point). Detailed instructions can be found on the [TypeORM installation website](https://typeorm.io/#installation).
-**AT THIS POINT YOU SHOULD INSTALL DATABASE DRIVER AS GLOBAL MODULE.** In the future, `Warp Core` will be separated Node.js module and additional packages will be installed locally.
+The full development install includes `sqlite3` for local development and tests. If you use Warp Core as a dependency, install the [TypeORM driver](https://typeorm.io/#installation) for your database in your application. For the default SQLite configuration, run `npm install sqlite3`.
+
+When deploying a build from this repository, npm can retain `sqlite3` as an optional peer of TypeORM even with `--omit=dev`. Use `npm ci --omit=dev --omit=optional` to omit both development and optional packages. Make sure your application provides the driver for its configured database.
 
 ## Prepare local instance environment variables
 
